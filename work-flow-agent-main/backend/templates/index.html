@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Autonomous Workflow Agent</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            gap: 16px;
+        }
+
+        .title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #f8fafc;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        .header-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .current-user {
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        .top-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        }
+
+        .stat-title {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: bold;
+            margin-top: 8px;
+            color: #f8fafc;
+        }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            color: #f8fafc;
+        }
+
+        input, textarea, button, select {
+            width: 100%;
+            border-radius: 10px;
+            border: 1px solid #475569;
+            padding: 12px;
+            font-size: 15px;
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+
+        input, textarea, select {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s ease;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .secondary-btn {
+            background: #475569;
+        }
+
+        .secondary-btn:hover {
+            background: #334155;
+        }
+
+        .danger-btn {
+            background: #dc2626;
+        }
+
+        .danger-btn:hover {
+            background: #b91c1c;
+        }
+
+        .workflow {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 14px;
+            margin-top: 12px;
+        }
+
+        .workflow-title {
+            font-size: 17px;
+            font-weight: bold;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .muted {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            background: #78350f;
+            color: #fde68a;
+        }
+
+        .status-running {
+            background: #1e3a8a;
+            color: #bfdbfe;
+        }
+
+        .status-completed {
+            background: #14532d;
+            color: #bbf7d0;
+        }
+
+        ul {
+            padding-left: 18px;
+        }
+
+        .task-item {
+            margin-bottom: 6px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .btn-row button {
+            width: auto;
+            min-width: 120px;
+        }
+
+        .log-item {
+            background: #0f172a;
+            border: 1px solid #334155;
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+
+        .token-box {
+            font-size: 12px;
+            color: #94a3b8;
+            word-break: break-all;
+            margin-top: 8px;
+        }
+
+        .success-text {
+            color: #86efac;
+        }
+
+        .error-text {
+            color: #fca5a5;
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: 1fr 180px;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .header-right {
+                align-items: flex-start;
+                width: 100%;
+            }
+
+            .top-bar {
+                justify-content: flex-start;
+            }
+
+            .filter-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <div class="title">Autonomous Workflow Agent</div>
+                <div class="subtitle">AI-powered workflow automation dashboard</div>
+            </div>
+
+            <div class="header-right">
+                <div id="headerUser" class="current-user">Not logged in</div>
+                <div class="top-bar">
+                    <button class="secondary-btn" onclick="loadWorkflows()">Refresh Workflows</button>
+                    <button class="secondary-btn" onclick="loadLogs()">Refresh Logs</button>
+                    <button class="secondary-btn" onclick="clearLogs()">Clear Logs</button>
+                    <button class="danger-btn" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-title">Total Workflows</div>
+                <div class="stat-value" id="statTotal">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">Pending</div>
+                <div class="stat-value" id="statPending">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">Running</div>
+                <div class="stat-value" id="statRunning">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">Completed</div>
+                <div class="stat-value" id="statCompleted">0</div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h2>Signup</h2>
+                <input type="text" id="signupUsername" placeholder="Choose username">
+                <input type="email" id="signupEmail" placeholder="Enter email">
+                <input type="password" id="signupPassword" placeholder="Choose password">
+                <button onclick="signup()">Create Account</button>
+                <div id="signupMessage" class="muted"></div>
+            </div>
+
+            <div class="card">
+                <h2>Login</h2>
+                <input type="text" id="usernameInput" placeholder="Username">
+                <input type="password" id="passwordInput" placeholder="Password">
+                <div class="btn-row">
+                    <button onclick="login()">Login</button>
+                    <button class="secondary-btn" onclick="getCurrentUser()">Who am I?</button>
+                </div>
+                <div id="userInfo" class="muted"></div>
+                <div id="tokenInfo" class="token-box"></div>
+            </div>
+        </div>
+
+        <div class="grid" style="margin-top: 20px;">
+            <div class="card">
+                <h2>Create Workflow</h2>
+                <textarea id="goalInput" rows="4" placeholder="Enter your workflow goal"></textarea>
+                <button onclick="createWorkflow()">Create Workflow</button>
+            </div>
+
+            <div class="card">
+                <h2>Your Workflows</h2>
+
+                <div class="filter-row">
+                    <input type="text" id="workflowSearch" placeholder="Search workflows by goal..." oninput="loadWorkflows()">
+                    <select id="statusFilter" onchange="loadWorkflows()">
+                        <option value="all">All Statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="running">Running</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </div>
+
+                <div id="workflowList"></div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+            <h2>Your Logs</h2>
+            <div id="logList"></div>
+        </div>
+    </div>
+
+    <script>
+        let accessToken = localStorage.getItem("accessToken") || "";
+        let currentUsername = localStorage.getItem("currentUsername") || "";
+
+        function getAuthHeaders(json = true) {
+            const headers = {};
+            if (json) headers["Content-Type"] = "application/json";
+            if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
+            return headers;
+        }
+
+        function getStatusClass(status) {
+            if (status === "pending") return "status status-pending";
+            if (status === "running") return "status status-running";
+            if (status === "completed") return "status status-completed";
+            return "status";
+        }
+
+        function updateHeaderUser() {
+            const headerUser = document.getElementById("headerUser");
+            if (currentUsername) {
+                headerUser.textContent = `Logged in as: ${currentUsername}`;
+            } else {
+                headerUser.textContent = "Not logged in";
+            }
+        }
+
+        function updateWorkflowStats(workflows) {
+            const total = workflows.length;
+            const pending = workflows.filter(w => w.status === "pending").length;
+            const running = workflows.filter(w => w.status === "running").length;
+            const completed = workflows.filter(w => w.status === "completed").length;
+
+            document.getElementById("statTotal").textContent = total;
+            document.getElementById("statPending").textContent = pending;
+            document.getElementById("statRunning").textContent = running;
+            document.getElementById("statCompleted").textContent = completed;
+        }
+
+        function resetWorkflowStats() {
+            document.getElementById("statTotal").textContent = "0";
+            document.getElementById("statPending").textContent = "0";
+            document.getElementById("statRunning").textContent = "0";
+            document.getElementById("statCompleted").textContent = "0";
+        }
+
+        async function signup() {
+            const username = document.getElementById("signupUsername").value;
+            const email = document.getElementById("signupEmail").value;
+            const password = document.getElementById("signupPassword").value;
+            const signupMessage = document.getElementById("signupMessage");
+
+            if (!username || !email || !password) {
+                signupMessage.innerHTML = `<span class="error-text">Please fill all signup fields.</span>`;
+                return;
+            }
+
+            const response = await fetch("/signup", {
+                method: "POST",
+                headers: getAuthHeaders(true),
+                body: JSON.stringify({ username, email, password })
+            });
+
+            const data = await response.json();
+
+            if (data.user) {
+                signupMessage.innerHTML = `<span class="success-text">Account created successfully ✅</span>`;
+                document.getElementById("signupUsername").value = "";
+                document.getElementById("signupEmail").value = "";
+                document.getElementById("signupPassword").value = "";
+            } else {
+                signupMessage.innerHTML = `<span class="error-text">${data.error || data.detail || "Signup failed"}</span>`;
+            }
+        }
+
+        async function login() {
+            const username = document.getElementById("usernameInput").value;
+            const password = document.getElementById("passwordInput").value;
+
+            if (!username || !password) {
+                alert("Enter username and password");
+                return;
+            }
+
+            const formData = new URLSearchParams();
+            formData.append("username", username);
+            formData.append("password", password);
+
+            const response = await fetch("/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                },
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (data.access_token) {
+                accessToken = data.access_token;
+                localStorage.setItem("accessToken", accessToken);
+                document.getElementById("tokenInfo").textContent = "Token active";
+                alert("Login successful ✅");
+                await getCurrentUser();
+                await loadWorkflows();
+                await loadLogs();
+            } else {
+                alert(data.error || data.detail || "Login failed");
+            }
+        }
+
+        function logout() {
+            accessToken = "";
+            currentUsername = "";
+            localStorage.removeItem("accessToken");
+            localStorage.removeItem("currentUsername");
+
+            document.getElementById("tokenInfo").textContent = "";
+            document.getElementById("userInfo").innerHTML = "";
+            document.getElementById("workflowList").innerHTML = `<div class="muted">Please login to view workflows.</div>`;
+            document.getElementById("logList").innerHTML = `<div class="muted">Please login to view logs.</div>`;
+            document.getElementById("workflowSearch").value = "";
+            document.getElementById("statusFilter").value = "all";
+
+            resetWorkflowStats();
+            updateHeaderUser();
+            alert("Logged out successfully");
+        }
+
+        async function getCurrentUser() {
+            if (!accessToken) return;
+
+            const response = await fetch("/me", {
+                headers: getAuthHeaders(false)
+            });
+
+            const data = await response.json();
+
+            if (data.username) {
+                currentUsername = data.username;
+                localStorage.setItem("currentUsername", currentUsername);
+
+                document.getElementById("userInfo").innerHTML =
+                    `<strong>User:</strong> ${data.username}<br><strong>Email:</strong> ${data.email}`;
+                document.getElementById("tokenInfo").textContent = "Token active";
+                updateHeaderUser();
+            } else {
+                logout();
+            }
+        }
+
+        async function createWorkflow() {
+            const goal = document.getElementById("goalInput").value;
+
+            if (!accessToken) {
+                alert("Please login first");
+                return;
+            }
+
+            if (!goal) {
+                alert("Please enter a workflow goal");
+                return;
+            }
+
+            const response = await fetch("/create-workflow", {
+                method: "POST",
+                headers: getAuthHeaders(true),
+                body: JSON.stringify({ goal })
+            });
+
+            const data = await response.json();
+
+            if (data.workflow) {
+                alert(data.message || "Workflow created");
+                document.getElementById("goalInput").value = "";
+                loadWorkflows();
+            } else {
+                alert(data.error || data.detail || "Failed to create workflow");
+            }
+        }
+
+        async function loadWorkflows() {
+            const workflowList = document.getElementById("workflowList");
+
+            if (!accessToken) {
+                workflowList.innerHTML = `<div class="muted">Please login to view workflows.</div>`;
+                resetWorkflowStats();
+                return;
+            }
+
+            const response = await fetch("/workflows", {
+                headers: getAuthHeaders(false)
+            });
+
+            const data = await response.json();
+            workflowList.innerHTML = "";
+
+            if (!data.workflows || data.workflows.length === 0) {
+                workflowList.innerHTML = `<div class="muted">No workflows found.</div>`;
+                resetWorkflowStats();
+                return;
+            }
+
+            const searchText = document.getElementById("workflowSearch").value.toLowerCase().trim();
+            const statusFilter = document.getElementById("statusFilter").value;
+
+            const filteredWorkflows = data.workflows.filter(workflow => {
+                const matchesSearch = workflow.goal.toLowerCase().includes(searchText);
+                const matchesStatus = statusFilter === "all" || workflow.status === statusFilter;
+                return matchesSearch && matchesStatus;
+            });
+
+            updateWorkflowStats(filteredWorkflows);
+
+            if (filteredWorkflows.length === 0) {
+                workflowList.innerHTML = `<div class="muted">No workflows match your search/filter.</div>`;
+                return;
+            }
+
+            filteredWorkflows.forEach(workflow => {
+                const div = document.createElement("div");
+                div.className = "workflow";
+
+                let tasksHtml = "<ul>";
+                if (workflow.tasks && workflow.tasks.length > 0) {
+                    tasksHtml += workflow.tasks.map(task => `
+                        <li class="task-item">
+                            #${task.id} - ${task.name}
+                            <span class="${getStatusClass(task.status)}">${task.status}</span>
+                        </li>
+                    `).join("");
+                }
+                tasksHtml += "</ul>";
+
+                const disableExecute = workflow.status === "running" || workflow.status === "completed";
+
+                div.innerHTML = `
+                    <div class="workflow-title">
+                        ${workflow.goal}
+                        <span class="${getStatusClass(workflow.status)}">${workflow.status}</span>
+                    </div>
+                    <div class="muted">Workflow ID: ${workflow.id}</div>
+                    ${tasksHtml}
+                    <div class="btn-row">
+                        <button
+                            onclick="executeWorkflow(${workflow.id})"
+                            ${disableExecute ? "disabled" : ""}
+                            style="${disableExecute ? 'opacity:0.6; cursor:not-allowed;' : ''}"
+                        >
+                            ${workflow.status === "running" ? "Running..." : workflow.status === "completed" ? "Completed" : "Execute"}
+                        </button>
+                        <button class="danger-btn" onclick="deleteWorkflow(${workflow.id})">Delete</button>
+                    </div>
+                `;
+
+                workflowList.appendChild(div);
+            });
+        }
+
+        async function executeWorkflow(workflowId) {
+            if (!accessToken) {
+                alert("Please login first");
+                return;
+            }
+
+            const response = await fetch(`/workflows/${workflowId}/execute`, {
+                method: "POST",
+                headers: getAuthHeaders(false)
+            });
+
+            const data = await response.json();
+            alert(data.message || "Execution started");
+            loadWorkflows();
+            loadLogs();
+        }
+
+        async function deleteWorkflow(workflowId) {
+            if (!accessToken) {
+                alert("Please login first");
+                return;
+            }
+
+            const confirmDelete = confirm("Are you sure you want to delete this workflow?");
+            if (!confirmDelete) return;
+
+            const response = await fetch(`/workflows/${workflowId}`, {
+                method: "DELETE",
+                headers: getAuthHeaders(false)
+            });
+
+            const data = await response.json();
+            alert(data.message || "Deleted");
+            loadWorkflows();
+            loadLogs();
+        }
+
+        async function loadLogs() {
+            const logList = document.getElementById("logList");
+
+            if (!accessToken) {
+                logList.innerHTML = `<div class="muted">Please login to view logs.</div>`;
+                return;
+            }
+
+            const response = await fetch("/logs", {
+                headers: getAuthHeaders(false)
+            });
+
+            const data = await response.json();
+            logList.innerHTML = "";
+
+            if (!data.logs || data.logs.length === 0) {
+                logList.innerHTML = `<div class="muted">No logs found.</div>`;
+                return;
+            }
+
+            data.logs.forEach(log => {
+                const div = document.createElement("div");
+                div.className = "log-item";
+                div.textContent = `#${log.id} | Workflow ${log.workflow_id} | ${log.message}`;
+                logList.appendChild(div);
+            });
+        }
+
+        async function clearLogs() {
+            if (!accessToken) {
+                alert("Please login first");
+                return;
+            }
+
+            const confirmClear = confirm("Are you sure you want to clear all your logs?");
+            if (!confirmClear) return;
+
+            const response = await fetch("/logs", {
+                method: "DELETE",
+                headers: getAuthHeaders(false)
+            });
+
+            const data = await response.json();
+            alert(data.message || "Logs cleared");
+            loadLogs();
+        }
+
+        async function initializeApp() {
+            updateHeaderUser();
+
+            if (accessToken) {
+                await getCurrentUser();
+                await loadWorkflows();
+                await loadLogs();
+            } else {
+                document.getElementById("workflowList").innerHTML = `<div class="muted">Please login to view workflows.</div>`;
+                document.getElementById("logList").innerHTML = `<div class="muted">Please login to view logs.</div>`;
+                resetWorkflowStats();
+            }
+        }
+
+        setInterval(() => {
+            if (accessToken) {
+                loadWorkflows();
+                loadLogs();
+            }
+        }, 4000);
+
+        initializeApp();
+    </script>
+</body>
+</html>
